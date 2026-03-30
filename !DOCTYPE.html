@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Big6 終極試煉</title>
+    
+    <!-- 引入 React 核心庫與 Babel 編譯器 -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 引入 Tailwind CSS 引擎 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 Noto Sans TC 中文字體以提升質感 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // 內建圖示庫 (替代原本的 lucide-react)
+        const IconPaths = {
+            Target: <><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>,
+            Search: <><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>,
+            Download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></>,
+            BookOpen: <><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></>,
+            Layers: <><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></>,
+            Award: <><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></>,
+            Check: <><polyline points="20 6 9 17 4 12"/></>,
+            X: <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>,
+            Trophy: <><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></>,
+            Play: <><polygon points="5 3 19 12 5 21 5 3"/></>,
+            Lock: <><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
+            AlertCircle: <><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></>,
+            RefreshCw: <><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></>,
+            MapIcon: <><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></>,
+            Clock: <><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>,
+            Heart: <><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></>,
+            Flame: <><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></>,
+            Skull: <><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="M12.5 17l-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></>,
+            Zap: <><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></>,
+            Users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+            BarChart3: <><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></>,
+            Medal: <><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="M13 12l5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><polyline points="12 18 10.5 16.5 12 15 13.5 16.5 12 18"/></>,
+            ArrowLeft: <><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></>
+        };
+
+        const Icon = ({ name, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {IconPaths[name] || null}
+            </svg>
+        );
+
+        // 關卡資料
+        const stages = [
+          {
+            id: 1,
+            title: "第一關：定義問題",
+            icon: "Target",
+            color: "bg-red-500",
+            borderColor: "border-red-500",
+            questions: [
+              {
+                text: "【進階情境】小華打算做『台灣小吃』報告，還沒想好具體方向，就跑去圖書館借了20本食譜。他最可能忽略了Big6的哪一個關鍵步驟？",
+                options: ["評鑑資訊", "定義問題", "統整資訊", "取得資訊"],
+                correct: 1,
+                hint: "沒有先釐清具體要介紹哪幾種、需要什麼面向的資料，就直接去找書，會像大海撈針。"
+              },
+              {
+                text: "定義問題階段的兩大核心任務是「定義問題所在」以及？",
+                options: ["確定資源的範圍", "確定所需要的資訊", "閱讀資訊與摘要", "組織與呈現"],
+                correct: 1,
+                hint: "知道問題在哪後，還要知道『為了解決它，我需要什麼資訊』。"
+              }
+            ]
+          },
+          {
+            id: 2,
+            title: "第二關：搜尋策略",
+            icon: "Search",
+            color: "bg-orange-500",
+            borderColor: "border-orange-500",
+            questions: [
+              {
+                text: "【進階情境】老師要求報告必須使用『具備學術公信力且資訊最新』的文獻。此時下列哪一種資源的優先順序應該排在最前面？",
+                options: ["專業的線上學術期刊庫", "圖書館十年前的實體書", "個人的部落格文章", "維基百科"],
+                correct: 0,
+                hint: "搜尋策略就是要評估『哪一種資源最好、最適合』目前的需求。"
+              },
+              {
+                text: "列出各種可能的資源，並『評估判斷哪一種最好』，這是屬於Big6的哪一步？",
+                options: ["取得資訊", "利用資訊", "搜尋策略", "評鑑資訊"],
+                correct: 2,
+                hint: "這是在決定策略與優先順序，尚未實際去拿資料喔。"
+              }
+            ]
+          },
+          {
+            id: 3,
+            title: "第三關：取得資訊",
+            icon: "Download",
+            color: "bg-yellow-500",
+            borderColor: "border-yellow-500",
+            questions: [
+              {
+                text: "【進階情境】確定要用《科學人》雜誌後，小明走到圖書館期刊區找到該期雜誌，並用學生證借回家。這完全符合哪個步驟？",
+                options: ["搜尋策略", "取得資訊", "利用資訊", "統整資訊"],
+                correct: 1,
+                hint: "找到它，並且把它拿在手上或下載下來，就是『取得』的動作。"
+              },
+              {
+                text: "「取得資訊」不僅是找到資源，還包含了什麼重要動作？",
+                options: ["組織與呈現", "列出優先順序", "摘要資訊", "實際取得資源"],
+                correct: 3,
+                hint: "不僅要知道在哪裡，還要實際把它『拿』到手。"
+              }
+            ]
+          },
+          {
+            id: 4,
+            title: "第四關：利用資訊",
+            icon: "BookOpen",
+            color: "bg-green-500",
+            borderColor: "border-green-500",
+            questions: [
+              {
+                text: "【進階情境】面對長達200頁的專書，小美利用『目錄』與『索引』快速找到需要的章節，並將重點用自己的話寫在筆記本上。這是在做什麼？",
+                options: ["搜尋策略", "取得資訊", "利用資訊", "統整資訊"],
+                correct: 2,
+                hint: "進入資料內部進行閱讀並萃取精華，這就是『利用』。"
+              },
+              {
+                text: "在「利用資訊」階段，最核心的兩個動作是什麼？",
+                options: ["閱讀資訊與摘要資訊", "找到資源並取得", "組織資料與呈現", "評鑑作品與過程"],
+                correct: 0,
+                hint: "吸收內容並將重點挑出來。"
+              }
+            ]
+          },
+          {
+            id: 5,
+            title: "第五關：統整資訊",
+            icon: "Layers",
+            color: "bg-blue-500",
+            borderColor: "border-blue-500",
+            questions: [
+              {
+                text: "【進階情境】將來自三篇不同文章的摘要筆記，重新架構並轉化為一份心智圖（Mind Map）或精美簡報，準備向全班報告。這屬於哪一步？",
+                options: ["取得資訊", "利用資訊", "統整資訊", "評鑑資訊"],
+                correct: 2,
+                hint: "將零散的重點重組，並以特定形式呈現，是統整的核心。"
+              },
+              {
+                text: "統整資訊的最終目的是什麼？",
+                options: ["閱讀與吸收", "找到資訊來源", "列出優先順序", "組織與呈現資訊"],
+                correct: 3,
+                hint: "把吸收的東西變成別人能看懂的樣貌。"
+              }
+            ]
+          },
+          {
+            id: 6,
+            title: "第六關：評鑑資訊",
+            icon: "Award",
+            color: "bg-purple-500",
+            borderColor: "border-purple-500",
+            questions: [
+              {
+                text: "【進階情境】小傑在報告結束後檢討：「這次找資料時在網路論壇上浪費太多時間，下次應該直接找專業網站。」這是對什麼的評鑑？",
+                options: ["評鑑作品", "評鑑過程", "統整資訊", "搜尋策略"],
+                correct: 1,
+                hint: "他正在檢討『找資料的效率與方法』，而非只看最終簡報漂不漂亮。"
+              },
+              {
+                text: "「評鑑資訊」階段必須檢視的兩個面向是？",
+                options: ["評鑑作品與評鑑過程", "閱讀資訊與摘要資訊", "確定範圍與優先順序", "組織與呈現"],
+                correct: 0,
+                hint: "既要看最終產出好不好（作品），也要看一路走來順不順利（過程）。"
+              }
+            ]
+          }
+        ];
+
+        // 產生模擬歷史戰績資料
+        const mockRecords = [
+          { id: 'm1', class: '701', seat: '05', score: 2550, time: 135, date: Date.now() - 100000 },
+          { id: 'm2', class: '701', seat: '12', score: 1800, time: 180, date: Date.now() - 200000 },
+          { id: 'm3', class: '702', seat: '03', score: 2800, time: 120, date: Date.now() - 300000 },
+          { id: 'm4', class: '702', seat: '08', score: 1200, time: 210, date: Date.now() - 400000 },
+          { id: 'm5', class: '703', seat: '15', score: 3100, time: 105, date: Date.now() - 500000 },
+          { id: 'm6', class: '703', seat: '22', score: 2100, time: 160, date: Date.now() - 600000 },
+        ];
+
+        const QUESTION_TIME_LIMIT = 40; // 每題 40 秒限制
+
+        function App() {
+          const [gameState, setGameState] = useState('intro');
+          
+          const [playerClass, setPlayerClass] = useState('');
+          const [playerSeat, setPlayerSeat] = useState('');
+          
+          const [progress, setProgress] = useState(0); 
+          const [currentStageIndex, setCurrentStageIndex] = useState(0);
+          const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+          const [lives, setLives] = useState(5);
+          const [score, setScore] = useState(0);
+          const [combo, setCombo] = useState(0);
+          const [globalTime, setGlobalTime] = useState(0);
+          const [isGlobalTimerRunning, setIsGlobalTimerRunning] = useState(false);
+
+          const [timeLeft, setTimeLeft] = useState(QUESTION_TIME_LIMIT);
+          const [selectedAnswer, setSelectedAnswer] = useState(null);
+          const [showFeedback, setShowFeedback] = useState(false);
+          const [feedbackType, setFeedbackType] = useState('correct');
+          const [scoreEarned, setScoreEarned] = useState(0);
+          const [shuffledOptions, setShuffledOptions] = useState([]);
+
+          const [records, setRecords] = useState(mockRecords);
+          const [leaderboardTab, setLeaderboardTab] = useState('personal');
+
+          useEffect(() => {
+            if (gameState === 'playing') {
+              const currentQuestion = stages[currentStageIndex].questions[currentQuestionIndex];
+              const optionsWithMeta = currentQuestion.options.map((text, idx) => ({
+                text,
+                isCorrect: idx === currentQuestion.correct,
+                originalIndex: idx
+              }));
+              
+              for (let i = optionsWithMeta.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [optionsWithMeta[i], optionsWithMeta[j]] = [optionsWithMeta[j], optionsWithMeta[i]];
+              }
+              
+              setShuffledOptions(optionsWithMeta);
+            }
+          }, [currentStageIndex, currentQuestionIndex, gameState]);
+
+          useEffect(() => {
+            let interval;
+            if (isGlobalTimerRunning) {
+              interval = setInterval(() => setGlobalTime(prev => prev + 1), 1000);
+            }
+            return () => clearInterval(interval);
+          }, [isGlobalTimerRunning]);
+
+          useEffect(() => {
+            if (gameState !== 'playing' || showFeedback) return;
+            
+            if (timeLeft <= 0) {
+              handleTimeout();
+              return;
+            }
+
+            const timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
+            return () => clearInterval(timer);
+          }, [timeLeft, gameState, showFeedback]);
+
+          const formatTime = (seconds) => {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+          };
+
+          const handleStartGame = () => {
+            if (!playerClass.trim() || !playerSeat.trim()) {
+              alert("請輸入班級與座號！");
+              return;
+            }
+            initGame();
+          };
+
+          const initGame = () => {
+            setGameState('map');
+            setProgress(0);
+            setLives(5);
+            setScore(0);
+            setCombo(0);
+            setGlobalTime(0);
+            setIsGlobalTimerRunning(true);
+          };
+
+          const startLevel = (idx) => {
+            setCurrentStageIndex(idx);
+            setCurrentQuestionIndex(0);
+            setSelectedAnswer(null);
+            setShowFeedback(false);
+            setTimeLeft(QUESTION_TIME_LIMIT);
+            setGameState('playing');
+          };
+
+          const handleTimeout = () => {
+            setFeedbackType('timeout');
+            setShowFeedback(true);
+            setCombo(0);
+            setLives(prev => prev - 1);
+          };
+
+          const handleSubmit = (answerIndex) => {
+            if (showFeedback || shuffledOptions.length === 0) return; 
+            
+            setSelectedAnswer(answerIndex);
+            const isCorrect = shuffledOptions[answerIndex].isCorrect;
+
+            if (isCorrect) {
+              setFeedbackType('correct');
+              const earned = 100 + (timeLeft * 10) + (combo * 50);
+              setScoreEarned(earned);
+              setScore(prev => prev + earned);
+              setCombo(prev => prev + 1);
+            } else {
+              setFeedbackType('incorrect');
+              setCombo(0);
+              setLives(prev => prev - 1);
+            }
+            setShowFeedback(true);
+          };
+
+          const handleGameEnd = (finalState) => {
+            setIsGlobalTimerRunning(false);
+            setGameState(finalState);
+            setShowFeedback(false);
+            
+            const newRecord = {
+              id: `session_${Date.now()}`,
+              class: playerClass.trim(),
+              seat: playerSeat.trim(),
+              score: score,
+              time: globalTime,
+              date: Date.now(),
+              isCurrent: true 
+            };
+            
+            setRecords(prev => {
+              const updated = prev.map(r => ({ ...r, isCurrent: false }));
+              return [...updated, newRecord];
+            });
+          };
+
+          const handleNext = () => {
+            if (lives <= 0) {
+              handleGameEnd('gameover');
+              return;
+            }
+
+            if (feedbackType !== 'correct') {
+              setShowFeedback(false);
+              setSelectedAnswer(null);
+              setTimeLeft(QUESTION_TIME_LIMIT);
+              return;
+            }
+
+            const currentStage = stages[currentStageIndex];
+            if (currentQuestionIndex < currentStage.questions.length - 1) {
+              setCurrentQuestionIndex(prev => prev + 1);
+              setShowFeedback(false);
+              setSelectedAnswer(null);
+              setTimeLeft(QUESTION_TIME_LIMIT);
+            } else {
+              const nextProgress = Math.max(progress, currentStageIndex + 1);
+              setProgress(nextProgress);
+              if (nextProgress === stages.length) {
+                handleGameEnd('victory');
+              } else {
+                setGameState('map');
+              }
+              setShowFeedback(false);
+              setSelectedAnswer(null);
+            }
+          };
+
+          const classStats = useMemo(() => {
+            const stats = records.reduce((acc, curr) => {
+              if (!acc[curr.class]) acc[curr.class] = { count: 0, totalScore: 0 };
+              acc[curr.class].count += 1;
+              acc[curr.class].totalScore += curr.score;
+              return acc;
+            }, {});
+            
+            return Object.keys(stats).map(c => ({
+              className: c,
+              count: stats[c].count,
+              avgScore: Math.round(stats[c].totalScore / stats[c].count)
+            })).sort((a, b) => b.avgScore - a.avgScore);
+          }, [records]);
+
+          const StatusBar = () => (
+            <div className="flex justify-between items-center bg-slate-800 text-white px-4 sm:px-6 py-3 shadow-md rounded-b-xl z-20 relative">
+              <div className="flex items-center space-x-2 sm:space-x-4">
+                <div className="hidden sm:flex items-center text-slate-300 font-bold bg-slate-700/50 px-3 py-1.5 rounded-full text-sm">
+                  <Icon name="Users" className="w-4 h-4 mr-2" /> {playerClass}班 {playerSeat}號
+                </div>
+                <div className="flex items-center text-red-400 font-bold bg-slate-700/50 px-2 sm:px-3 py-1.5 rounded-full">
+                  {[...Array(5)].map((_, i) => (
+                    <Icon name="Heart" key={i} className={`w-4 h-4 sm:w-5 sm:h-5 mx-0.5 ${i < lives ? 'fill-current' : 'text-slate-600'}`} />
+                  ))}
+                </div>
+                <div className="flex items-center text-yellow-400 font-bold bg-slate-700/50 px-2 sm:px-3 py-1.5 rounded-full">
+                  <Icon name="Trophy" className="w-4 h-4 sm:w-5 sm:h-5 mr-1" /> {score}
+                </div>
+                {combo > 1 && (
+                  <div className="hidden sm:flex items-center text-orange-400 font-bold bg-slate-700/50 px-3 py-1.5 rounded-full animate-pulse">
+                    <Icon name="Flame" className="w-5 h-5 mr-1 fill-current" /> {combo} 連擊
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center text-slate-300 font-mono font-bold bg-slate-700/50 px-3 py-1.5 rounded-full">
+                <Icon name="Clock" className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2 opacity-80" /> {formatTime(globalTime)}
+              </div>
+            </div>
+          );
+
+          if (gameState === 'intro') {
+            return (
+              <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans text-slate-100">
+                <div className="text-center p-8 sm:p-10 bg-slate-800 rounded-3xl shadow-[0_0_50px_rgba(79,70,229,0.2)] max-w-lg w-full border border-slate-700 relative overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-500 via-orange-500 to-indigo-500"></div>
+                  
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl relative group">
+                    <Icon name="Zap" className="w-12 h-12 sm:w-14 sm:h-14 text-yellow-400 fill-current group-hover:scale-110 transition-transform" />
+                    <div className="absolute -bottom-2 -right-2 bg-red-500 text-white text-xs font-black px-2 py-1 rounded shadow-lg transform rotate-12">
+                      HARDCORE
+                    </div>
+                  </div>
+                  
+                  <h1 className="text-2xl sm:text-3xl font-black text-white mb-2 tracking-wide">Big6 終極試煉</h1>
+                  <p className="text-slate-400 mb-6 leading-relaxed font-medium text-sm sm:text-base">
+                    這不是普通的隨堂測驗。<br/>
+                    你有 <span className="text-red-400 font-bold">5 顆愛心</span>，每題限制 <span className="text-yellow-400 font-bold">40 秒</span>且選項<span className="text-indigo-400 font-bold">隨機洗牌</span>。<br/>
+                    準備好為班級爭取榮譽了嗎？
+                  </p>
+
+                  <div className="bg-slate-700/30 p-5 rounded-2xl mb-8 border border-slate-600/50">
+                    <h3 className="text-sm font-bold text-slate-300 mb-4 flex items-center justify-center">
+                      <Icon name="Users" className="w-4 h-4 mr-2" /> 請輸入你的身分代碼
+                    </h3>
+                    <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3">
+                      <div className="flex-1 relative">
+                        <input 
+                          type="text" 
+                          placeholder="班級 (例: 701)" 
+                          value={playerClass}
+                          onChange={(e) => setPlayerClass(e.target.value)}
+                          className="w-full bg-slate-800 border-2 border-slate-600 rounded-xl px-4 py-3 text-white focus:border-indigo-500 focus:outline-none transition-colors"
+                        />
+                      </div>
+                      <div className="flex-1 relative">
+                        <input 
+                          type="number" 
+                          placeholder="座號 (例: 05)" 
+                          value={playerSeat}
+                          onChange={(e) => setPlayerSeat(e.target.value)}
+                          className="w-full bg-slate-800 border-2 border-slate-600 rounded-xl px-4 py-3 text-white focus:border-indigo-500 focus:outline-none transition-colors"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <button 
+                    onClick={handleStartGame} 
+                    disabled={!playerClass.trim() || !playerSeat.trim()}
+                    className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black py-4 px-8 rounded-2xl shadow-[0_10px_25px_rgba(79,70,229,0.5)] transform transition hover:-translate-y-1 active:scale-95 flex items-center justify-center text-xl"
+                  >
+                    <Icon name="Play" className="w-6 h-6 mr-3 fill-current" /> 開始挑戰
+                  </button>
+                </div>
+              </div>
+            );
+          }
+
+          if (gameState === 'leaderboard') {
+            const sortedRecords = [...records].sort((a, b) => {
+              if (b.score !== a.score) return b.score - a.score;
+              return a.time - b.time; 
+            });
+
+            const isGameOver = lives <= 0 || progress === stages.length;
+
+            return (
+              <div className="min-h-screen bg-slate-900 flex flex-col p-4 font-sans text-slate-100">
+                <div className="max-w-4xl w-full mx-auto flex-1 flex flex-col pt-6 pb-20">
+                  <div className="flex items-center justify-between mb-8">
+                    <h1 className="text-3xl font-black text-white flex items-center">
+                      <Icon name="Medal" className="w-8 h-8 mr-3 text-yellow-400" /> 榮譽榜
+                    </h1>
+                    <button 
+                      onClick={() => { 
+                        if (isGameOver) {
+                          setGameState('intro'); setPlayerClass(''); setPlayerSeat('');
+                        } else {
+                          setGameState('map');
+                        }
+                      }} 
+                      className="bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-lg text-sm font-bold flex items-center transition"
+                    >
+                      <Icon name="ArrowLeft" className="w-4 h-4 mr-2" /> {isGameOver ? '回首頁 (登出)' : '返回地圖'}
+                    </button>
+                  </div>
+
+                  <div className="bg-slate-800 rounded-3xl overflow-hidden shadow-2xl border border-slate-700 flex-1 flex flex-col">
+                    <div className="flex border-b border-slate-700 bg-slate-800/50">
+                      <button 
+                        onClick={() => setLeaderboardTab('personal')}
+                        className={`flex-1 py-4 text-center font-bold flex items-center justify-center transition ${leaderboardTab === 'personal' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`}
+                      >
+                        <Icon name="Users" className="w-5 h-5 mr-2" /> 個人排行
+                      </button>
+                      <button 
+                        onClick={() => setLeaderboardTab('class')}
+                        className={`flex-1 py-4 text-center font-bold flex items-center justify-center transition ${leaderboardTab === 'class' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`}
+                      >
+                        <Icon name="BarChart3" className="w-5 h-5 mr-2" /> 班級統計
+                      </button>
+                    </div>
+
+                    {leaderboardTab === 'personal' && (
+                      <div className="p-0 sm:p-6 overflow-y-auto flex-1">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="text-slate-400 border-b border-slate-700 text-sm sm:text-base">
+                              <th className="p-4 font-bold">名次</th>
+                              <th className="p-4 font-bold">班級座號</th>
+                              <th className="p-4 font-bold">得分</th>
+                              <th className="p-4 font-bold hidden sm:table-cell">耗時</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {sortedRecords.slice(0, 10).map((record, idx) => (
+                              <tr 
+                                key={record.id} 
+                                className={`border-b border-slate-700/50 transition-colors ${record.isCurrent ? 'bg-indigo-900/40' : 'hover:bg-slate-700/30'}`}
+                              >
+                                <td className="p-4">
+                                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${idx === 0 ? 'bg-yellow-500 text-slate-900' : idx === 1 ? 'bg-slate-300 text-slate-900' : idx === 2 ? 'bg-amber-600 text-white' : 'text-slate-400'}`}>
+                                    {idx + 1}
+                                  </div>
+                                </td>
+                                <td className="p-4 font-bold">
+                                  {record.class}班 {record.seat}號
+                                  {record.isCurrent && <span className="ml-2 text-xs bg-indigo-500 text-white px-2 py-0.5 rounded-full">這是你</span>}
+                                </td>
+                                <td className="p-4 font-black text-yellow-400">{record.score}</td>
+                                <td className="p-4 text-slate-400 font-mono hidden sm:table-cell">{formatTime(record.time)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {leaderboardTab === 'class' && (
+                      <div className="p-0 sm:p-6 overflow-y-auto flex-1">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="text-slate-400 border-b border-slate-700 text-sm sm:text-base">
+                              <th className="p-4 font-bold">排名</th>
+                              <th className="p-4 font-bold">班級</th>
+                              <th className="p-4 font-bold">平均得分</th>
+                              <th className="p-4 font-bold">挑戰人次</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {classStats.map((stat, idx) => (
+                              <tr key={stat.className} className="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                                 <td className="p-4">
+                                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${idx === 0 ? 'bg-yellow-500 text-slate-900' : 'text-slate-400'}`}>
+                                    {idx + 1}
+                                  </div>
+                                </td>
+                                <td className="p-4 font-bold text-lg">{stat.className} 班</td>
+                                <td className="p-4 font-black text-yellow-400">{stat.avgScore}</td>
+                                <td className="p-4 text-slate-400">{stat.count} 人</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="mt-6 flex flex-col sm:flex-row gap-4">
+                    <button 
+                      onClick={() => { setGameState('intro'); setPlayerClass(''); setPlayerSeat(''); }} 
+                      className="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-4 px-8 rounded-xl shadow-lg transform transition active:scale-95 flex items-center justify-center text-lg"
+                    >
+                      <Icon name="Users" className="w-5 h-5 mr-3" /> 結束測驗 / 切換下一個使用者
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (gameState === 'gameover') {
+            return (
+              <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans text-slate-100">
+                <div className="text-center p-10 bg-slate-800 rounded-3xl shadow-2xl max-w-lg w-full border border-slate-700">
+                  <div className="w-28 h-28 bg-red-900/50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl border border-red-500/30">
+                    <Icon name="Skull" className="w-16 h-16 text-red-500" />
+                  </div>
+                  <h1 className="text-4xl font-black text-red-500 mb-4">GAME OVER</h1>
+                  
+                  <div className="bg-slate-700/50 rounded-2xl p-4 mb-6 inline-block w-full">
+                    <p className="text-slate-400 font-bold mb-2">最終得分</p>
+                    <p className="text-4xl font-black text-yellow-400">{score}</p>
+                  </div>
+
+                  <p className="text-slate-400 mb-8 leading-relaxed">
+                    資訊之海充滿暗礁，看來你需要再精進你的 Big6 技巧。<br/>前往榮譽榜看看其他同學的成績吧！
+                  </p>
+                  
+                  <div className="flex flex-col gap-3">
+                    <button 
+                      onClick={() => setGameState('leaderboard')} 
+                      className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 px-8 rounded-2xl shadow-lg transform transition active:scale-95 flex items-center justify-center text-xl"
+                    >
+                      <Icon name="BarChart3" className="w-6 h-6 mr-3" /> 查看排行榜
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (gameState === 'victory') {
+            return (
+              <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans text-slate-100">
+                <div className="text-center p-10 bg-slate-800 rounded-3xl shadow-[0_0_50px_rgba(250,204,21,0.2)] max-w-lg w-full border border-yellow-500/30">
+                  <div className="w-32 h-32 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl animate-bounce">
+                    <Icon name="Trophy" className="w-16 h-16 text-white" />
+                  </div>
+                  <h1 className="text-4xl font-black text-yellow-400 mb-6">終極達人誕生！</h1>
+                  
+                  <div className="grid grid-cols-2 gap-4 mb-8">
+                    <div className="bg-slate-700/50 rounded-2xl p-4 border border-slate-600">
+                      <p className="text-slate-400 font-bold mb-1">最終分數</p>
+                      <p className="text-3xl font-black text-white">{score}</p>
+                    </div>
+                    <div className="bg-slate-700/50 rounded-2xl p-4 border border-slate-600">
+                      <p className="text-slate-400 font-bold mb-1">總耗時</p>
+                      <p className="text-3xl font-black text-white">{formatTime(globalTime)}</p>
+                    </div>
+                  </div>
+
+                  <p className="text-slate-300 mb-8 leading-relaxed text-lg">
+                    太強了！{playerClass}班 {playerSeat}號<br/>你成功突破了重重考驗，已經完全掌握精髓！
+                  </p>
+                  
+                  <div className="flex flex-col gap-3">
+                    <button 
+                      onClick={() => setGameState('leaderboard')} 
+                      className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-400 hover:to-orange-400 text-slate-900 font-black py-4 px-8 rounded-2xl shadow-lg transform transition active:scale-95 flex items-center justify-center text-xl"
+                    >
+                      <Icon name="Medal" className="w-6 h-6 mr-3" /> 檢視排行榜與統計
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (gameState === 'map') {
+            return (
+              <div className="min-h-screen bg-slate-100 flex flex-col font-sans">
+                <StatusBar />
+                <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
+                  <div className="max-w-2xl w-full">
+                    <div className="flex flex-col sm:flex-row items-center justify-between mb-8 px-2">
+                      <h2 className="text-3xl font-extrabold text-slate-800 flex items-center">
+                        <Icon name="MapIcon" className="w-8 h-8 mr-3 text-indigo-600" /> 挑戰地圖
+                      </h2>
+                      <div className="flex items-center space-x-3 mt-4 sm:mt-0">
+                        <button 
+                          onClick={() => setGameState('leaderboard')}
+                          className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-bold px-4 py-2 rounded-full shadow-sm flex items-center"
+                        >
+                          <Icon name="BarChart3" className="w-4 h-4 mr-2" /> 戰績
+                        </button>
+                        <div className="bg-indigo-100 text-indigo-800 text-lg font-bold px-5 py-2 rounded-full shadow-sm">
+                          進度: {progress} / {stages.length}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-5 relative px-2 pb-10">
+                      <div className="absolute left-10 sm:left-12 top-10 bottom-10 w-1 bg-slate-300 z-0 hidden sm:block"></div>
+
+                      {stages.map((stage, idx) => {
+                        const status = idx < progress ? 'cleared' : idx === progress ? 'unlocked' : 'locked';
+                        const isClickable = status !== 'locked';
+
+                        return (
+                          <div
+                            key={stage.id}
+                            onClick={() => isClickable && startLevel(idx)}
+                            className={`relative z-10 flex items-center p-5 rounded-3xl border-2 transition-all duration-300 ${
+                              status === 'cleared' ? 'bg-white border-green-500 cursor-pointer hover:shadow-md' :
+                              status === 'unlocked' ? `bg-white ${stage.borderColor} shadow-xl cursor-pointer transform hover:-translate-y-1 scale-100 sm:hover:scale-102` :
+                              'bg-slate-200 border-slate-300 opacity-60 cursor-not-allowed'
+                            }`}
+                          >
+                            <div className={`w-14 h-14 rounded-full flex items-center justify-center mr-5 shadow-inner shrink-0 ${
+                              status === 'cleared' ? 'bg-green-500' :
+                              status === 'unlocked' ? stage.color :
+                              'bg-slate-400'
+                            }`}>
+                              {status === 'cleared' ? <Icon name="Check" className="w-7 h-7 text-white" /> : <Icon name={stage.icon} className="w-7 h-7 text-white" />}
+                            </div>
+                            
+                            <div className="flex-1">
+                              <h3 className={`text-xl font-bold mb-1 ${status === 'locked' ? 'text-slate-500' : 'text-slate-800'}`}>
+                                {stage.title}
+                              </h3>
+                              <p className={`text-sm font-medium ${status === 'locked' ? 'text-slate-400' : 'text-slate-500'}`}>
+                                {stage.questions.length} 個極限挑戰
+                              </p>
+                            </div>
+                            
+                            <div className="ml-4 shrink-0">
+                              {status === 'locked' && <div className="bg-slate-300 p-3 rounded-full"><Icon name="Lock" className="w-5 h-5 text-slate-500" /></div>}
+                              {status === 'unlocked' && <div className={`${stage.color} p-3 rounded-full shadow-md animate-pulse`}><Icon name="Play" className="w-5 h-5 text-white fill-current" /></div>}
+                              {status === 'cleared' && <div className="bg-green-100 p-3 rounded-full text-green-600 font-bold text-sm">已完成</div>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          const currentStage = stages[currentStageIndex];
+          const currentQuestion = currentStage.questions[currentQuestionIndex];
+          const timePercentage = (timeLeft / QUESTION_TIME_LIMIT) * 100;
+          
+          let timerColor = "bg-green-500";
+          if (timeLeft <= 5) timerColor = "bg-red-500";
+          else if (timeLeft <= 10) timerColor = "bg-yellow-500";
+
+          return (
+            <div className="min-h-screen bg-slate-100 flex flex-col font-sans">
+              <StatusBar />
+              
+              <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
+                <div className="max-w-3xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+                  
+                  <div className="relative shrink-0">
+                    <div className={`${currentStage.color} p-6 sm:p-8 text-white flex justify-between items-center`}>
+                      <div className="flex items-center">
+                        <div className="bg-white/20 p-3 rounded-2xl mr-4 backdrop-blur-sm hidden sm:block">
+                          <Icon name={currentStage.icon} className="w-8 h-8 text-white" />
+                        </div>
+                        <div>
+                          <h2 className="text-xl sm:text-2xl font-bold leading-tight drop-shadow-sm">{currentStage.title}</h2>
+                          <div className="flex items-center mt-2 space-x-2">
+                            {currentStage.questions.map((_, i) => (
+                              <div key={i} className={`h-2 rounded-full transition-all ${i === currentQuestionIndex ? 'w-8 bg-white' : i < currentQuestionIndex ? 'w-4 bg-white/60' : 'w-4 bg-black/20'}`} />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center">
+                        <div className={`text-3xl sm:text-4xl font-black font-mono w-12 sm:w-16 text-center ${timeLeft <= 5 ? 'text-red-200 animate-pulse' : 'text-white'}`}>
+                          {timeLeft}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="h-2 w-full bg-slate-200">
+                      <div 
+                        className={`h-full ${timerColor} transition-all ease-linear duration-1000`} 
+                        style={{ width: `${timePercentage}%` }}
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div className="p-6 sm:p-8 flex-1 overflow-y-auto bg-slate-50/50">
+                    <h3 className="text-lg sm:text-2xl font-bold text-slate-800 mb-8 leading-normal">
+                      {currentQuestion.text}
+                    </h3>
+
+                    {shuffledOptions.length > 0 && (
+                      <div className="space-y-4">
+                        {shuffledOptions.map((opt, i) => {
+                          const isSelected = selectedAnswer === i;
+                          const isCorrectAnswer = opt.isCorrect; 
+                          const showAsCorrect = showFeedback && feedbackType === 'correct' && isCorrectAnswer;
+                          const showAsWrong = showFeedback && isSelected && !isCorrectAnswer;
+                          
+                          let btnClass = "border-slate-200 hover:border-indigo-300 hover:bg-white bg-white text-slate-700 shadow-sm";
+                          if (isSelected) btnClass = "border-indigo-500 bg-indigo-50 text-indigo-900 shadow-md transform scale-[1.01]";
+                          if (showAsCorrect) btnClass = "border-green-500 bg-green-50 text-green-900 shadow-md";
+                          if (showAsWrong) btnClass = "border-red-500 bg-red-50 text-red-900 shadow-md";
+
+                          return (
+                            <button
+                              key={i}
+                              onClick={() => handleSubmit(i)}
+                              disabled={showFeedback}
+                              className={`w-full text-left p-4 sm:p-5 rounded-2xl border-2 transition-all duration-200 ${btnClass}`}
+                            >
+                              <div className="flex items-center">
+                                <div className={`w-7 h-7 rounded-full border-2 flex items-center justify-center mr-4 shrink-0 transition-colors ${
+                                  showAsCorrect ? 'border-green-500 bg-green-500' :
+                                  showAsWrong ? 'border-red-500 bg-red-500' :
+                                  isSelected ? 'border-indigo-500 bg-indigo-500' : 'border-slate-300'
+                                }`}>
+                                  {(showAsCorrect || isSelected) && !showAsWrong && <Icon name="Check" className="w-4 h-4 text-white" />}
+                                  {showAsWrong && <Icon name="X" className="w-4 h-4 text-white" />}
+                                </div>
+                                <span className="text-base sm:text-lg font-bold">{opt.text}</span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {showFeedback && (
+                    <div className="p-4 sm:p-6 border-t border-slate-100 bg-white shrink-0 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] z-10">
+                      <div className={`p-4 sm:p-6 rounded-2xl border-2 ${
+                        feedbackType === 'correct' ? 'bg-green-50 border-green-200' : 
+                        feedbackType === 'timeout' ? 'bg-orange-50 border-orange-200' :
+                        'bg-red-50 border-red-200'
+                      } animate-in slide-in-from-bottom-4`}>
+                        <div className="flex items-start sm:items-center flex-col sm:flex-row">
+                          <div className={`p-3 rounded-full mr-4 mb-4 sm:mb-0 shrink-0 ${
+                            feedbackType === 'correct' ? 'bg-green-100 text-green-600' : 
+                            feedbackType === 'timeout' ? 'bg-orange-100 text-orange-600' :
+                            'bg-red-100 text-red-600'
+                          }`}>
+                            {feedbackType === 'correct' ? <Icon name="Check" className="w-8 h-8" /> : 
+                             feedbackType === 'timeout' ? <Icon name="Clock" className="w-8 h-8" /> :
+                             <Icon name="AlertCircle" className="w-8 h-8" />}
+                          </div>
+                          <div className="flex-1">
+                            <h4 className={`text-lg sm:text-xl font-extrabold mb-1 ${
+                              feedbackType === 'correct' ? 'text-green-800' : 
+                              feedbackType === 'timeout' ? 'text-orange-800' :
+                              'text-red-800'
+                            }`}>
+                              {feedbackType === 'correct' ? '精準命中！' : 
+                               feedbackType === 'timeout' ? '時間到！太猶豫了' : 
+                               '判斷錯誤，扣除一滴血！'}
+                            </h4>
+                            
+                            {feedbackType === 'correct' ? (
+                              <div className="text-green-700 font-bold flex items-center mt-2 text-sm sm:text-base">
+                                +{scoreEarned} 分 <span className="text-xs sm:text-sm font-normal ml-2">(包含剩餘時間與連擊加成)</span>
+                              </div>
+                            ) : (
+                              <p className="text-slate-700 font-medium mt-2 leading-relaxed text-sm sm:text-base">{currentQuestion.hint}</p>
+                            )}
+                          </div>
+                          <button
+                            onClick={handleNext}
+                            className={`mt-4 sm:mt-0 sm:ml-6 px-6 sm:px-8 py-3 sm:py-4 w-full sm:w-auto rounded-xl font-bold text-white shadow-lg transform transition active:scale-95 whitespace-nowrap ${
+                              feedbackType === 'correct' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'
+                            }`}
+                          >
+                            {lives <= 0 ? '結算成績' : (feedbackType === 'correct' ? (currentQuestionIndex === currentStage.questions.length - 1 ? '完成關卡' : '繼續挑戰') : '再試一次')}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
